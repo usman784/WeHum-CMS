@@ -304,6 +304,20 @@ export const audienceHandlers = [
     });
     return ok({ jobId }, undefined, { status: 202 });
   }),
+  http.post(u('/users'), async ({ request }) => {
+    if (!allowed(MANAGERS)) return denied();
+    const b = await body(request);
+    audience.calls.push({ method: 'POST', path: '/users', body: b });
+    return ok(
+      {
+        id: '0198a1b2-0000-7000-8000-0000000000aa',
+        active: b.plan !== 'none',
+        expiresAt: b.plan === 'none' ? null : inDays(b.plan === 'yearly' ? 366 : 31),
+      },
+      undefined,
+      { status: 201 },
+    );
+  }),
   http.post(u('/users/:id/gift'), async ({ params, request }) => {
     if (!allowed(MANAGERS)) return denied();
     const b = await body(request);

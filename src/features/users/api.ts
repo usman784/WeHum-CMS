@@ -147,6 +147,8 @@ export const usersApi = {
     api<{ active: boolean; expiresAt: string | null }>(`/v1/admin/users/${id}/gift`, { method: 'POST', body: { days } }).then(
       (r) => r.data,
     ),
+  createMember: (b: { email: string; password: string; firstName?: string; lastName?: string; plan: 'none' | 'monthly' | 'yearly' }) =>
+    api<{ id: string; active: boolean; expiresAt: string | null }>('/v1/admin/users', { method: 'POST', body: b }).then((r) => r.data),
   mute: (id: string, muted: boolean) => api(`/v1/admin/users/${id}/mute`, { method: 'POST', body: { muted } }).then((r) => r.data),
 };
 

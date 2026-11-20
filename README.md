@@ -85,3 +85,7 @@ The run takes about two minutes: one test waits for a real access token to expir
 ## Secrets
 
 Never commit `.env` files. `VITE_*` values are public (they end up in the browser bundle), so no secret may go in them.
+
+## More docs
+
+- [Add member (website buyers)](docs/ADD_MEMBER.md): create an email + password account with optional premium from the Users page.

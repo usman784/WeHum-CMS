@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { Download } from 'lucide-react';
+import { Download, UserPlus } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useDebounced } from '../../hooks/useDebounced';
@@ -9,6 +9,9 @@ import { formatDate, formatNumber, initials } from '../../lib/format';
 import { qk } from '../../lib/query';
 import { Badge, type BadgeTone } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
+import { Dialog } from '../../ui/Dialog';
+import { Segmented } from '../../ui/Segmented';
+import { Input } from '../../ui/Input';
 import { DataTable, type Column } from '../../ui/DataTable';
 import { SearchInput } from '../../ui/Input';
 import { PageHeader } from '../../ui/PageHeader';
@@ -81,6 +84,8 @@ export function UsersPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const canExport = useCan('users.export');
+  const canCreate = useCan('users.gift');
+  const [creating, setCreating] = useState(false);
   const live = useSocketStatus() === 'live';
   const [fresh, setFresh] = useState(0);
   const [exporting, setExporting] = useState(false);
@@ -187,6 +192,12 @@ export function UsersPage() {
             <Button variant="outline" onClick={() => navigate('/subscriptions')}>
               Subscriptions
             </Button>
+            {canCreate ? (
+              <Button onClick={() => setCreating(true)}>
+                <UserPlus size={16} aria-hidden />
+                Add member
+              </Button>
+            ) : null}
             {canExport ? (
               <Button variant="outline" loading={exporting} onClick={() => void exportCsv()}>
                 <Download size={16} aria-hidden />
@@ -196,6 +207,7 @@ export function UsersPage() {
           </>
         }
       />
+      <CreateMemberDialog open={creating} onOpenChange={setCreating} onDone={showNew} />
       <div className="flex flex-wrap items-center gap-3">
         <SearchInput
           label="Search users"
@@ -268,5 +280,78 @@ export function UsersPage() {
         </Button>
       ) : null}
     </>
+  );
+}
+
+/** Website buyers: an email + password account, optionally with monthly or yearly premium (owner/admin). */
+function CreateMemberDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const [f, setF] = useState({ email: '', password: '', firstName: '', lastName: '' });
+  const [plan, setPlan] = useState<'none' | 'monthly' | 'yearly'>('yearly');
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const valid = /^\S+@\S+\.\S+$/.test(f.email) && f.password.length >= 8;
+  const submit = async () => {
+    setBusy(true);
+    try {
+      const r = await usersApi.createMember({
+        email: f.email.trim(),
+        password: f.password,
+        firstName: f.firstName.trim() || undefined,
+        lastName: f.lastName.trim() || undefined,
+        plan,
+      });
+      toast.success('Account created', r.expiresAt ? `Premium until ${formatDate(r.expiresAt)}.` : 'No premium granted.');
+      setF({ email: '', password: '', firstName: '', lastName: '' });
+      onOpenChange(false);
+      onDone();
+    } catch (e) {
+      toast.error('Could not create the account', e instanceof Error ? e.message : undefined);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Add member"
+      description="Creates an email and password account the person can sign in with in the app."
+      footer={
+        <>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button loading={busy} disabled={!valid} onClick={() => void submit()}>
+            Create account
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3">
+        <Input label="Email" type="email" value={f.email} onChange={set('email')} autoComplete="off" />
+        <Input
+          label="Password"
+          type="password"
+          value={f.password}
+          onChange={set('password')}
+          hint="At least 8 characters. Share it with the person; they can change it in the app."
+          autoComplete="new-password"
+        />
+        <div className="grid grid-cols-2 gap-3">
+          <Input label="First name" value={f.firstName} onChange={set('firstName')} />
+          <Input label="Last name" value={f.lastName} onChange={set('lastName')} />
+        </div>
+        <Segmented
+          label="Premium"
+          value={plan}
+          onChange={setPlan}
+          options={[
+            { value: 'none', label: 'None' },
+            { value: 'monthly', label: 'Monthly' },
+            { value: 'yearly', label: 'Yearly' },
+          ]}
+        />
+      </div>
+    </Dialog>
   );
 }

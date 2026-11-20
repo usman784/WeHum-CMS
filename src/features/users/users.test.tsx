@@ -126,6 +126,26 @@ describe('Users', () => {
   });
 });
 
+describe('Add member', () => {
+  it('creates an email + password account with yearly premium', async () => {
+    openApp('/users');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add member' }));
+    const dlg = await screen.findByRole('dialog');
+    const create = within(dlg).getByRole('button', { name: 'Create account' });
+    expect(create).toBeDisabled();
+    await userEvent.type(within(dlg).getByLabelText('Email'), 'buyer@example.com');
+    await userEvent.type(within(dlg).getByLabelText('Password'), 'longenough-1');
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Yearly' }));
+    await userEvent.click(create);
+    expect(await findToast('Account created')).toBeInTheDocument();
+    expect(audience.calls).toContainEqual({
+      method: 'POST',
+      path: '/users',
+      body: { email: 'buyer@example.com', password: 'longenough-1', plan: 'yearly' },
+    });
+  });
+});
+
 describe('User detail', () => {
   it('shows header, tiles, meditations, dedications, membership and the data list; passes the a11y check', async () => {
     openApp(`/users/${MARCUS}`);
