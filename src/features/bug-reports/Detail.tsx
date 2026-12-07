@@ -248,7 +248,9 @@ function Edit({ r }: { r: BugDetail }) {
     run(async () => {
       const code = dup.trim().toUpperCase();
       if (!/^(BR|FR)-?\d+$/.test(code)) throw new Error('Enter a report code, like BR-0012');
-      const found = await api<{ items: BugRow[] }>('/v1/admin/bug-reports', { query: { q: code, kind: isFeature ? 'feature' : 'problem', limit: 2 } });
+      const found = await api<{ items: BugRow[] }>('/v1/admin/bug-reports', {
+        query: { q: code, kind: isFeature ? 'feature' : 'problem', limit: 2 },
+      });
       const original = found.data.items.find((x) => x.id !== r.id);
       if (!original) throw new Error(`No other report ${code}`);
       return bugApi.patch(r.id, { duplicateOf: original.id });
@@ -427,9 +429,11 @@ function FixPanel({ r }: { r: BugDetail }) {
       <div className="flex flex-wrap items-end gap-2">
         {run && ['needs_approval', 'pr_open'].includes(run.state) ? (
           <>
-            <Button loading={busy} onClick={() => void act(() => bugApi.approve(run.id), 'Merging the fix')}>
-              Approve & ship
-            </Button>
+            {run.state === 'needs_approval' ? (
+              <Button loading={busy} onClick={() => void act(() => bugApi.approve(run.id), 'Merging the fix')}>
+                Approve & ship
+              </Button>
+            ) : null}
             <Button variant="secondary" disabled={busy} onClick={() => setRejecting(true)}>
               Reject
             </Button>
