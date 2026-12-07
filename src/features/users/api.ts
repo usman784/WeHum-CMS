@@ -77,7 +77,21 @@ export type UserDetail = {
     willRenew: boolean;
     billingIssue: boolean;
     revenueCatId: string;
+    /** Bought on Raphael's website and added in the CMS: start, current term end, and whether it renews. */
+    website?: WebsiteMembership | null;
   };
+};
+
+export type WebsiteMembership = { plan: 'monthly' | 'yearly'; startedAt: string; endsAt: string; renewing: boolean };
+export type NewMember = {
+  email: string;
+  password: string;
+  firstName?: string;
+  lastName?: string;
+  plan: 'none' | 'monthly' | 'yearly';
+  /** YYYY-MM-DD, today or earlier: the day the member bought it on the website. */
+  startDate?: string;
+  renewing?: boolean;
 };
 
 export type Job = {
@@ -147,8 +161,12 @@ export const usersApi = {
     api<{ active: boolean; expiresAt: string | null }>(`/v1/admin/users/${id}/gift`, { method: 'POST', body: { days } }).then(
       (r) => r.data,
     ),
-  createMember: (b: { email: string; password: string; firstName?: string; lastName?: string; plan: 'none' | 'monthly' | 'yearly' }) =>
-    api<{ id: string; active: boolean; expiresAt: string | null }>('/v1/admin/users', { method: 'POST', body: b }).then((r) => r.data),
+  createMember: (b: NewMember) =>
+    api<{ id: string; active: boolean; expiresAt: string | null; website?: WebsiteMembership | null }>('/v1/admin/users', { method: 'POST', body: b }).then(
+      (r) => r.data,
+    ),
+  setRenewing: (id: string, renewing: boolean) =>
+    api<WebsiteMembership>(`/v1/admin/users/${id}/membership`, { method: 'PATCH', body: { renewing } }).then((r) => r.data),
   mute: (id: string, muted: boolean) => api(`/v1/admin/users/${id}/mute`, { method: 'POST', body: { muted } }).then((r) => r.data),
 };
 

@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../../ui/Dialog';
 import { IconButton } from '../../ui/IconButton';
 import { KpiTile } from '../../ui/KpiTile';
 import { SkeletonRows } from '../../ui/Skeleton';
+import { Switch } from '../../ui/Switch';
 import { EmptyState, ErrorState } from '../../ui/States';
 import { toast } from '../../ui/Toast';
 import { planName } from '../subscriptions/api';
@@ -51,7 +52,52 @@ function headerLine(u: UserDetail) {
   return parts.join(' · ');
 }
 
-function Membership({ u, onGift, gifting, canGift }: { u: UserDetail; onGift: () => void; gifting: boolean; canGift: boolean }) {
+type MembershipProps = { u: UserDetail; onGift: () => void; gifting: boolean; canGift: boolean; onRenewing: (on: boolean) => void; savingRenewing: boolean };
+
+/** Bought on Raphael's website: start, current term end and the "Renewing" switch (untick when the member cancels). */
+function WebsiteMembershipCard({ u, canGift, onRenewing, savingRenewing }: MembershipProps) {
+  const w = u.membership.website!;
+  const live = new Date(w.endsAt).getTime() > Date.now();
+  const rows: [string, React.ReactNode][] = [
+    ['Plan', w.plan === 'monthly' ? 'Monthly · website' : 'Yearly · website'],
+    ['Started', formatDate(w.startedAt)],
+    [w.renewing ? 'Renews' : 'Ends', formatDate(w.endsAt)],
+    [
+      'Status',
+      <StatusText key="s" tone={!live ? 'muted' : w.renewing ? 'success' : 'warning'}>
+        {!live ? 'Ended' : w.renewing ? 'Active · renewing' : 'Active · not renewing'}
+      </StatusText>,
+    ],
+  ];
+  return (
+    <SectionCard title="Membership">
+      <dl className="flex flex-col gap-2">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-center justify-between gap-3 text-body">
+            <dt className="text-text-muted">{k}</dt>
+            <dd className="text-right font-semibold">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <Switch
+        checked={w.renewing}
+        onCheckedChange={onRenewing}
+        disabled={!canGift || savingRenewing || (!live && !w.renewing)}
+        label="Renewing"
+        description={
+          w.renewing
+            ? `Premium is extended by another ${w.plan === 'monthly' ? 'month' : 'year'} on ${formatDate(w.endsAt)}. Untick when the member cancels.`
+            : `Premium stops on ${formatDate(w.endsAt)}. Tick again if the member keeps paying.`
+        }
+      />
+      <p className="text-xs text-text-faint">Bought on Raphael's website and added here. Payments are not handled in the app stores.</p>
+    </SectionCard>
+  );
+}
+
+function Membership(props: MembershipProps) {
+  if (props.u.membership.website) return <WebsiteMembershipCard {...props} />;
+  const { u, onGift, gifting, canGift } = props;
   const m = u.membership;
   const status =
     m.status === 'free'
@@ -350,6 +396,20 @@ export function UserDetailPage() {
   });
   const notFound = user.error instanceof ApiError && user.error.status === 404;
 
+  const [savingRenewing, setSavingRenewing] = useState(false);
+  const setRenewing = async (on: boolean) => {
+    setSavingRenewing(true);
+    try {
+      const w = await usersApi.setRenewing(id!, on);
+      toast.success(on ? 'Renewing on' : 'Renewing off', on ? `Renews on ${formatDate(w.endsAt)}.` : `Premium ends on ${formatDate(w.endsAt)}.`);
+      await qc.invalidateQueries({ queryKey: qk.user.detail(id!) });
+    } catch (e) {
+      toast.apiError(e);
+    } finally {
+      setSavingRenewing(false);
+    }
+  };
+
   const gift = async () => {
     setGifting(true);
     try {
@@ -547,7 +607,14 @@ export function UserDetailPage() {
           </SectionCard>
         </div>
         <div className="flex flex-col gap-5">
-          <Membership u={u} onGift={() => void gift()} gifting={gifting} canGift={canGift} />
+          <Membership
+            u={u}
+            onGift={() => void gift()}
+            gifting={gifting}
+            canGift={canGift}
+            onRenewing={(on) => void setRenewing(on)}
+            savingRenewing={savingRenewing}
+          />
           <DataWeCollect />
           <SupportActions u={u} />
           <p className="text-xs text-text-faint">

@@ -141,8 +141,47 @@ describe('Add member', () => {
     expect(audience.calls).toContainEqual({
       method: 'POST',
       path: '/users',
-      body: { email: 'buyer@example.com', password: 'longenough-1', plan: 'yearly' },
+      body: { email: 'buyer@example.com', password: 'longenough-1', plan: 'yearly', startDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), renewing: true },
     });
+  });
+
+  it('website buyer: start date in the past, not renewing; a future date cannot be sent; no premium sends neither', async () => {
+    openApp('/users');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add member' }));
+    const dlg = await screen.findByRole('dialog');
+    await userEvent.type(within(dlg).getByLabelText('Email'), 'site@example.com');
+    await userEvent.type(within(dlg).getByLabelText('Password'), 'longenough-1');
+    await userEvent.click(within(dlg).getByRole('radio', { name: 'Monthly' }));
+    const date = within(dlg).getByLabelText('Start date');
+    const create = within(dlg).getByRole('button', { name: 'Create account' });
+    await userEvent.clear(date);
+    await userEvent.type(date, '2999-01-01');
+    expect(create).toBeDisabled();
+    await userEvent.clear(date);
+    await userEvent.type(date, '2026-11-01');
+    await userEvent.click(within(dlg).getByRole('switch', { name: 'Renewing' }));
+    await userEvent.click(create);
+    expect(await findToast('Account created')).toBeInTheDocument();
+    expect(audience.calls).toContainEqual({
+      method: 'POST',
+      path: '/users',
+      body: { email: 'site@example.com', password: 'longenough-1', plan: 'monthly', startDate: '2026-11-01', renewing: false },
+    });
+  });
+});
+
+describe('Website membership on the user page', () => {
+  it('shows start, term end and "Renewing"; unticking it keeps premium until the end of the term', async () => {
+    const d = audience.details.get(MARCUS)!;
+    d.membership.website = { plan: 'yearly', startedAt: '2026-11-01T00:00:00Z', endsAt: '2027-11-02T00:00:00Z', renewing: true };
+    openApp(`/users/${MARCUS}`);
+    expect(await h1('Marcus Vance')).toBeInTheDocument();
+    expect(screen.getByText('Yearly · website')).toBeInTheDocument();
+    expect(screen.getByText('Active · renewing')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: 'Renewing' }));
+    expect(await findToast('Renewing off')).toBeInTheDocument();
+    expect(audience.calls).toContainEqual({ method: 'PATCH', path: `/users/${MARCUS}/membership`, body: { renewing: false } });
+    expect(await screen.findByText('Active · not renewing')).toBeInTheDocument();
   });
 });
 

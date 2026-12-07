@@ -308,15 +308,25 @@ export const audienceHandlers = [
     if (!allowed(MANAGERS)) return denied();
     const b = await body(request);
     audience.calls.push({ method: 'POST', path: '/users', body: b });
-    return ok(
-      {
-        id: '0198a1b2-0000-7000-8000-0000000000aa',
-        active: b.plan !== 'none',
-        expiresAt: b.plan === 'none' ? null : inDays(b.plan === 'yearly' ? 366 : 31),
-      },
-      undefined,
-      { status: 201 },
-    );
+    if (b.plan === 'none') return ok({ id: '0198a1b2-0000-7000-8000-0000000000aa', active: false, expiresAt: null, website: null }, undefined, { status: 201 });
+    const start = typeof b.startDate === 'string' ? new Date(`${b.startDate}T00:00:00Z`) : new Date();
+    if (start.getTime() > Date.now() + 86_400_000)
+      return fail(422, 'VALIDATION_FAILED', 'The start date cannot be in the future', { fields: [{ path: 'startDate', message: 'Today or earlier' }] });
+    const endsAt = new Date(start.getTime() + (b.plan === 'yearly' ? 366 : 31) * 86_400_000).toISOString();
+    const website = { plan: b.plan, startedAt: start.toISOString(), endsAt, renewing: b.renewing !== false };
+    return ok({ id: '0198a1b2-0000-7000-8000-0000000000aa', active: true, expiresAt: endsAt, website }, undefined, { status: 201 });
+  }),
+  http.patch(u('/users/:id/membership'), async ({ params, request }) => {
+    if (!allowed(MANAGERS)) return denied();
+    const b = await body(request);
+    const d = audience.details.get(String(params.id));
+    const w = d?.membership.website;
+    if (!d || !w) return fail(404, 'NOT_FOUND', 'This person has no website membership');
+    w.renewing = b.renewing === true;
+    d.membership.willRenew = w.renewing;
+    d.membership.status = w.renewing ? 'active' : 'cancelling';
+    audience.calls.push({ method: 'PATCH', path: `/users/${String(params.id)}/membership`, body: b });
+    return ok(w);
   }),
   http.post(u('/users/:id/gift'), async ({ params, request }) => {
     if (!allowed(MANAGERS)) return denied();

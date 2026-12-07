@@ -11,6 +11,7 @@ import { Badge, type BadgeTone } from '../../ui/Badge';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Segmented } from '../../ui/Segmented';
+import { Switch } from '../../ui/Switch';
 import { Input } from '../../ui/Input';
 import { DataTable, type Column } from '../../ui/DataTable';
 import { SearchInput } from '../../ui/Input';
@@ -283,13 +284,22 @@ export function UsersPage() {
   );
 }
 
+/** Today as YYYY-MM-DD in the admin's own time zone (what a date field shows). */
+const localDay = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 /** Website buyers: an email + password account, optionally with monthly or yearly premium (owner/admin). */
 function CreateMemberDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
   const [f, setF] = useState({ email: '', password: '', firstName: '', lastName: '' });
   const [plan, setPlan] = useState<'none' | 'monthly' | 'yearly'>('yearly');
+  const today = localDay();
+  const [startDate, setStartDate] = useState(today);
+  const [renewing, setRenewing] = useState(true);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const valid = /^\S+@\S+\.\S+$/.test(f.email) && f.password.length >= 8;
+  const valid = /^\S+@\S+\.\S+$/.test(f.email) && f.password.length >= 8 && (plan === 'none' || (!!startDate && startDate <= today));
   const submit = async () => {
     setBusy(true);
     try {
@@ -299,9 +309,16 @@ function CreateMemberDialog({ open, onOpenChange, onDone }: { open: boolean; onO
         firstName: f.firstName.trim() || undefined,
         lastName: f.lastName.trim() || undefined,
         plan,
+        ...(plan !== 'none' && { startDate, renewing }),
       });
-      toast.success('Account created', r.expiresAt ? `Premium until ${formatDate(r.expiresAt)}.` : 'No premium granted.');
+      const until = r.website?.endsAt ?? r.expiresAt;
+      toast.success(
+        'Account created',
+        until ? `Premium until ${formatDate(until)}${r.website ? (r.website.renewing ? ', then renews.' : ', then ends.') : '.'}` : 'No premium granted.',
+      );
       setF({ email: '', password: '', firstName: '', lastName: '' });
+      setStartDate(localDay());
+      setRenewing(true);
       onOpenChange(false);
       onDone();
     } catch (e) {
@@ -351,6 +368,24 @@ function CreateMemberDialog({ open, onOpenChange, onDone }: { open: boolean; onO
             { value: 'yearly', label: 'Yearly' },
           ]}
         />
+        {plan !== 'none' ? (
+          <>
+            <Input
+              label="Start date"
+              type="date"
+              value={startDate}
+              max={today}
+              onChange={(e) => setStartDate(e.target.value)}
+              hint={`The day they bought it on the website. Premium runs ${plan === 'yearly' ? '366' : '31'} days from this day.`}
+            />
+            <Switch
+              checked={renewing}
+              onCheckedChange={setRenewing}
+              label="Renewing"
+              description="Extends by another term when this one ends. Untick when the member cancels: they keep premium until the end of the term."
+            />
+          </>
+        ) : null}
       </div>
     </Dialog>
   );
