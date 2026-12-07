@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, type ComponentType, type LazyExoticComponent
 import { Navigate, Outlet, useLocation, type RouteObject } from 'react-router';
 import { signOut } from '../features/auth/api';
 import { IdleWarning } from '../features/auth/components/SessionDialogs';
-import { useModerationCount, useOwnAdminSync } from '../features/auth/effects';
+import { useBugBadge, useModerationCount, useOwnAdminSync } from '../features/auth/effects';
+import { can } from '../lib/rbac';
 import { useLiveInvalidation } from '../hooks/useLive';
 import { useSessionState } from '../hooks/useRole';
 import { env } from '../lib/env';
@@ -33,12 +34,13 @@ function SignedInShell({ admin, expired }: { admin: Admin; expired: boolean }) {
   useLiveInvalidation();
   useOwnAdminSync();
   const moderationOpen = useModerationCount();
+  const bugsOpen = useBugBadge(can(admin.role, 'bugs.view'));
   useEffect(() => {
     void loadReLogin().catch(() => {});
   }, []);
   return (
     <>
-      <AppShell admin={admin} moderationOpen={moderationOpen} onSignOut={() => void signOut('user')}>
+      <AppShell admin={admin} moderationOpen={moderationOpen} bugsOpen={bugsOpen} onSignOut={() => void signOut('user')}>
         <Outlet />
       </AppShell>
       <IdleWarning enabled={!expired} />
@@ -85,6 +87,7 @@ const pages: Record<string, LazyExoticComponent<ComponentType>> = {
   subscriptions: lazy(async () => ({ default: (await import('../features/subscriptions/Page')).SubscriptionsPage })),
   users: lazy(async () => ({ default: (await import('../features/users/Page')).UsersPage })),
   beta: lazy(async () => ({ default: (await import('../features/beta/Page')).BetaTestersPage })),
+  bugs: lazy(async () => ({ default: (await import('../features/bug-reports/Page')).BugReportsPage })),
   moderation: lazy(async () => ({ default: (await import('../features/moderation/Page')).ModerationPage })),
   notifications: lazy(async () => ({ default: (await import('../features/notifications/Page')).NotificationsPage })),
   settings: lazy(async () => ({ default: (await import('../features/settings/Page')).SettingsPage })),

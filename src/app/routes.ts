@@ -29,6 +29,7 @@ export const nav: { section: string; items: { key: string; label: string; path: 
       { key: 'subscriptions', label: 'Subscriptions', path: '/subscriptions', screen: '15', need: 'revenue.view' },
       { key: 'users', label: 'Users', path: '/users', screen: '16', need: 'users.view' },
       { key: 'beta', label: 'Beta Testers', path: '/beta-testers', screen: 'beta', need: 'beta.view' },
+      { key: 'bugs', label: 'Bug Reports', path: '/bug-reports', screen: 'bugs', need: 'bugs.view' },
       { key: 'notifications', label: 'Push notifications', path: '/notifications', screen: '18', need: 'push.draft' },
     ],
   },

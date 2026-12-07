@@ -55,6 +55,7 @@ export const qk = {
   admin: entity('admin'),
   user: entity('user'),
   betaBatch: entity('betaBatch'),
+  bugReport: entity('bugReport'),
   breathPattern: entity('breathPattern'),
   gratitude: entity('gratitude'),
   moderation: (f: object = {}) => ['moderation', f] as const,

@@ -10,6 +10,7 @@ import { Sidebar } from './Sidebar';
 type Props = {
   admin: Admin;
   moderationOpen?: number;
+  bugsOpen?: number;
   onSignOut: () => void;
   children: ReactNode;
 };
@@ -18,7 +19,7 @@ type Props = {
  * Frame for every signed-in screen (spec §5): sidebar + content with padding 28 px 32 px and gap 20 px.
  * The slim top bar holds the connection pill and the theme switch.
  */
-export function AppShell({ admin, moderationOpen, onSignOut, children }: Props) {
+export function AppShell({ admin, moderationOpen, bugsOpen, onSignOut, children }: Props) {
   const { theme, toggleTheme } = useTheme();
   const online = useOnline();
   const next = theme === 'dark' ? 'light' : 'dark';
@@ -30,7 +31,7 @@ export function AppShell({ admin, moderationOpen, onSignOut, children }: Props) 
       >
         Skip to content
       </a>
-      <Sidebar admin={admin} moderationOpen={moderationOpen} onSignOut={onSignOut} />
+      <Sidebar admin={admin} moderationOpen={moderationOpen} bugsOpen={bugsOpen} onSignOut={onSignOut} />
       <div className="flex min-w-0 flex-1 flex-col">
         {!online ? (
           <div role="alert" className="flex items-center justify-center gap-2 bg-warning/15 px-4 py-2 text-sm font-semibold text-warning">

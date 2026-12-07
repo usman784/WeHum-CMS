@@ -24,7 +24,7 @@ test('owner: first sign-in sets up two-step, then the shell is live', async ({ p
 
   ownerRecovery = await signIn(page, OWNER.email);
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
-  await expect(nav(page).getByRole('link')).toHaveCount(17);
+  await expect(nav(page).getByRole('link')).toHaveCount(18);
   await expect(nav(page).getByText('Owner · Sign out')).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible(); // the /admin socket accepted the token
 
@@ -260,7 +260,7 @@ test('role changed by an owner: the admin is signed out at once and gets the new
 }) => {
   const email = roleEmail('admin');
   await signIn(page, email);
-  await expect(nav(page).getByRole('link')).toHaveCount(17);
+  await expect(nav(page).getByRole('link')).toHaveCount(18);
   await expect(page.getByRole('status').filter({ hasText: 'Live' })).toBeVisible();
 
   const owner = { Authorization: `Bearer ${await apiToken(request, OWNER.email)}` };

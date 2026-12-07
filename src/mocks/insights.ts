@@ -16,6 +16,7 @@ import type {
   TeamMember,
 } from '../features/settings/api';
 import { session } from '../lib/session';
+import { bugs } from './bugReports';
 import { db } from './content';
 import { body, fail, ok } from './overview';
 
@@ -337,6 +338,7 @@ export const insightsHandlers = [
       branding: insights.branding,
       push: insights.push,
       newsletter: insights.newsletter,
+      bugReport: bugs.config,
     });
   }),
   putConfig('main'),

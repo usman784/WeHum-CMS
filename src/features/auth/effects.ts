@@ -1,10 +1,12 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useSocketEvent } from '../../hooks/useLive';
-import { queryClient } from '../../lib/query';
+import { qk, queryClient } from '../../lib/query';
 import { setSentryUser } from '../../lib/sentry';
 import { session, type SessionStatus } from '../../lib/session';
 import { connectSocket, disconnectSocket } from '../../lib/socket';
 import type { AdminServerToClient } from '../../lib/socket-events';
+import { useBugCounts } from '../bug-reports/api';
 import { authApi, clearPendingSignOut } from './api';
 
 /**
@@ -49,6 +51,17 @@ export function useOwnAdminSync() {
       .catch(() => {}); // disabled admins get `force:logout`; nothing to do here
   };
   useSocketEvent('entity:changed', onChange);
+}
+
+/** New reports (+ fixes waiting for approval, operator only) for the Bug Reports badge; live on `bugreport:*`. */
+export function useBugBadge(enabled: boolean) {
+  const qc = useQueryClient();
+  const counts = useBugCounts(enabled);
+  const refresh = () => void qc.invalidateQueries({ queryKey: [...qk.bugReport.all, 'counts'] });
+  useSocketEvent('bugreport:new', refresh);
+  useSocketEvent('bugreport:changed', refresh);
+  const c = counts.data;
+  return c ? c.newProblems + c.newFeatures + (c.needsApproval ?? 0) : 0;
 }
 
 /** Open moderation items for the sidebar badge, pushed by `moderation:count`. Phase P7 adds the first value from the API. */

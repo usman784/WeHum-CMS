@@ -1,6 +1,7 @@
 import {
   AudioLines,
   Bell,
+  Bug,
   CalendarDays,
   ChartNoAxesColumn,
   Clock,
@@ -44,6 +45,7 @@ const icons: Record<string, ReactNode> = {
   moderation: icon(Shield),
   subscriptions: icon(CreditCard),
   users: icon(Users),
+  bugs: icon(Bug),
   notifications: icon(MessageSquare),
   settings: icon(Settings),
 };
@@ -51,7 +53,7 @@ const icons: Record<string, ReactNode> = {
 const roleName: Record<Role, string> = { owner: 'Owner', admin: 'Admin', editor: 'Editor', moderator: 'Moderator' };
 
 /** Nav sections this role may see. An empty section is dropped. */
-export function navFor(role: Role | undefined, moderationOpen = 0): NavSection[] {
+export function navFor(role: Role | undefined, moderationOpen = 0, bugsOpen = 0): NavSection[] {
   return nav
     .map((s) => ({
       section: s.section,
@@ -62,7 +64,7 @@ export function navFor(role: Role | undefined, moderationOpen = 0): NavSection[]
           label: i.label,
           path: i.path,
           icon: icons[i.key],
-          badge: i.key === 'moderation' ? moderationOpen : undefined,
+          badge: i.key === 'moderation' ? moderationOpen : i.key === 'bugs' ? bugsOpen : undefined,
         })),
     }))
     .filter((s) => s.items.length > 0);
@@ -72,13 +74,15 @@ type Props = {
   admin: Admin;
   /** Open moderation items for the badge (live from `moderation:count`). */
   moderationOpen?: number;
+  /** New feedback reports (+ fixes waiting for approval for the operator). */
+  bugsOpen?: number;
   onSignOut: () => void;
 };
 
 /** App sidebar: logo, links by role, user card with sign out. 248 px wide; icons only under 1200 px. */
-export function Sidebar({ admin, moderationOpen = 0, onSignOut }: Props) {
+export function Sidebar({ admin, moderationOpen = 0, bugsOpen = 0, onSignOut }: Props) {
   const brand = useBranding();
-  const sections = navFor(admin.role, moderationOpen);
+  const sections = navFor(admin.role, moderationOpen, bugsOpen);
   const settings = sections.filter((s) => !s.section);
   const main = sections.filter((s) => s.section);
   return (

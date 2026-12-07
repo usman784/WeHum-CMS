@@ -5,6 +5,7 @@ import { contentHandlers } from './content';
 import { dailyHandlers } from './daily';
 import { audienceHandlers } from './audience';
 import { betaHandlers } from './beta';
+import { bugReportHandlers } from './bugReports';
 import { communityHandlers } from './community';
 import { comingSoonHandlers } from './comingsoon';
 import { insightsHandlers } from './insights';
@@ -137,6 +138,7 @@ export const handlers = [
   ...overviewHandlers,
   ...audienceHandlers,
   ...betaHandlers,
+  ...bugReportHandlers,
   ...communityHandlers,
   ...insightsHandlers,
   ...comingSoonHandlers,

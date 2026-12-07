@@ -8,6 +8,8 @@ export type Admin = {
   role: Role;
   mfaEnabled: boolean;
   permissions: string[];
+  /** Only the fix-pipeline operator gets this field (backend sends it for nobody else). */
+  operator?: true;
 };
 
 /**

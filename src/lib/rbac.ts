@@ -13,6 +13,8 @@ export type Action =
   | 'users.edit'
   | 'beta.view'
   | 'beta.manage'
+  | 'bugs.view'
+  | 'bugs.manage'
   | 'push.draft'
   | 'push.send'
   | 'settings.manage'
@@ -33,6 +35,8 @@ const matrix: Record<Action, Role[]> = {
   'users.edit': ['owner', 'admin'],
   'beta.view': ['owner', 'admin', 'editor'],
   'beta.manage': ['owner', 'admin'],
+  'bugs.view': ['owner', 'admin', 'editor'],
+  'bugs.manage': ['owner', 'admin'],
   'push.draft': ['owner', 'admin', 'editor'],
   'push.send': ['owner', 'admin'],
   'settings.manage': ['owner', 'admin'],
