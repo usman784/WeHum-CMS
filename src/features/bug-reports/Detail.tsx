@@ -209,7 +209,9 @@ function Edit({ r }: { r: BugDetail }) {
     setSeverity(r.severity ?? '');
     setStatus(r.status);
     setNote(r.adminNote ?? '');
-  }, [r]);
+    // only when the report itself changed: image URLs are re-signed on every refetch
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [r.id, r.updatedAt]);
   if (!canManage)
     return r.adminNote ? (
       <p className="text-sm">
@@ -244,9 +246,11 @@ function Edit({ r }: { r: BugDetail }) {
   };
   const markDuplicate = () =>
     run(async () => {
-      const found = await api<{ items: BugRow[] }>('/v1/admin/bug-reports', { query: { q: dup.trim(), limit: 1 } });
-      const original = found.data.items[0];
-      if (!original || original.id === r.id) throw new Error(`No other report ${dup.trim()}`);
+      const code = dup.trim().toUpperCase();
+      if (!/^(BR|FR)-?\d+$/.test(code)) throw new Error('Enter a report code, like BR-0012');
+      const found = await api<{ items: BugRow[] }>('/v1/admin/bug-reports', { query: { q: code, kind: isFeature ? 'feature' : 'problem', limit: 2 } });
+      const original = found.data.items.find((x) => x.id !== r.id);
+      if (!original) throw new Error(`No other report ${code}`);
       return bugApi.patch(r.id, { duplicateOf: original.id });
     }, 'Marked as duplicate');
 
@@ -332,8 +336,10 @@ function FixPanel({ r }: { r: BugDetail }) {
     try {
       saved(await fn());
       toast.success(done);
+      return true;
     } catch (e) {
       toast.apiError(e);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -462,7 +468,7 @@ function FixPanel({ r }: { r: BugDetail }) {
         loading={busy}
         onConfirm={() => {
           if (reason.trim().length < 3) return toast.error('Write a short reason');
-          void act(() => bugApi.reject(run!.id, reason.trim()), 'Fix rejected').then(() => setRejecting(false));
+          void act(() => bugApi.reject(run!.id, reason.trim()), 'Fix rejected').then((ok) => ok && setRejecting(false));
         }}
       >
         <Textarea label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />

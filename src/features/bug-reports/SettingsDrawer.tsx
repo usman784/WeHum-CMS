@@ -42,12 +42,18 @@ export function BugSettingsDrawer({ open, onOpenChange }: { open: boolean; onOpe
   const [fixDraft, setFixDraft] = useState<BugFixConfig | null>(null);
   const [saving, setSaving] = useState(false);
 
-  // a fresh copy each time the drawer opens
+  // a fresh copy when the drawer opens; later refetches never overwrite what is being edited
   useEffect(() => {
-    if (open) setDraft(cfg.data?.value ?? null);
+    if (!open) {
+      setDraft(null);
+      setFixDraft(null);
+    }
+  }, [open]);
+  useEffect(() => {
+    if (open && cfg.data) setDraft((d) => d ?? cfg.data.value);
   }, [open, cfg.data]);
   useEffect(() => {
-    if (open) setFixDraft(fix.data?.value ?? null);
+    if (open && fix.data) setFixDraft((d) => d ?? fix.data.value);
   }, [open, fix.data]);
 
   const set = (p: Partial<BugReportConfig>) => setDraft((d) => (d ? { ...d, ...p } : d));
@@ -58,15 +64,18 @@ export function BugSettingsDrawer({ open, onOpenChange }: { open: boolean; onOpe
     if (draft.enabled && draft.environments.length === 0) return toast.error('Pick at least one app build, or turn reporting off');
     setSaving(true);
     try {
-      await bugApi.saveConfig(draft, cfg.data.version);
       if (operator && fixDraft) await bugApi.saveFixConfig(fixDraft);
+      await bugApi.saveConfig(draft, cfg.data.version);
       await qc.invalidateQueries({ queryKey: qk.config.all });
       await qc.invalidateQueries({ queryKey: qk.bugReport.all });
       toast.success('Settings saved');
       onOpenChange(false);
     } catch (e) {
-      // a 409 means someone else saved first: reload their version
-      void cfg.refetch();
+      // a 409 means someone else saved first: load their version (my edits are dropped, the toast says why)
+      if ((e as { status?: number }).status === 409) {
+        setDraft(null);
+        void cfg.refetch();
+      }
       toast.apiError(e);
     } finally {
       setSaving(false);
@@ -152,7 +161,7 @@ export function BugSettingsDrawer({ open, onOpenChange }: { open: boolean; onOpe
           <NumberInput
             label="Images per report"
             min={1}
-            max={10}
+            max={5}
             value={draft.maxImages}
             onChange={(v) => set({ maxImages: v ?? 1 })}
             disabled={!draft.enabled}
@@ -191,7 +200,7 @@ export function BugSettingsDrawer({ open, onOpenChange }: { open: boolean; onOpe
               <NumberInput
                 label="Runs per day"
                 min={0}
-                max={100}
+                max={50}
                 value={fixDraft.dailyRunCap}
                 onChange={(v) => setFix({ dailyRunCap: v ?? 0 })}
                 hint={fix.data ? `${fix.data.runsLeftToday} left today` : undefined}
