@@ -29,7 +29,7 @@ export const KINDS: { value: BlockKind; label: string; one: string; usedIn: stri
     label: 'Openings',
     one: 'opening',
     usedIn: 'Build your own',
-    tip: { title: 'Openings', body: 'Short voice openings that play first. Upload finished files; keep them 1–3 minutes.' },
+    tip: { title: 'Openings', body: 'Short voice openings that play first. Build your own offers only the one whose name contains “Arrive” (or None). Upload finished files; keep them 1–3 minutes.' },
   },
   {
     value: 'core',
@@ -46,7 +46,7 @@ export const KINDS: { value: BlockKind; label: string; one: string; usedIn: stri
     label: 'Closings',
     one: 'closing',
     usedIn: 'Build your own',
-    tip: { title: 'Closings', body: 'How the meditation ends. A voice close, bells, or nothing.' },
+    tip: { title: 'Closings', body: 'How the meditation ends. Build your own offers only the one whose name contains “Outro” as its Finishing (or None).' },
   },
   {
     value: 'sound',
