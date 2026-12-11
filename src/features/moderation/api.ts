@@ -11,6 +11,8 @@ export type Post = {
   userId: string;
   firstName: string;
   country: string | null;
+  /** "Lahore, Pakistan" when the writer chose to show their city; null for Worldwide. */
+  place?: string | null;
   text: string;
   status: 'visible' | 'flagged' | 'hidden';
   /** "profanity", "crisis" … set by the rules when the post was written. */

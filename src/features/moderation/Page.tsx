@@ -80,7 +80,7 @@ function PostCard({
       setBusy(null);
     }
   };
-  const where = [p.country ? countryName(p.country) : 'Worldwide', formatRelative(p.createdAt)].join(' · ');
+  const where = [p.place ?? (p.country ? countryName(p.country) : 'Worldwide'), formatRelative(p.createdAt)].join(' · ');
   return (
     <li
       aria-label={`Post by ${p.firstName}`}
