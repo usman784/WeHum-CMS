@@ -268,6 +268,7 @@ export function GroupMeditationPage() {
               <Select
                 label="Open the lobby before the start"
                 inline
+                className="justify-between gap-4"
                 value={String(v.lobbyOpenMin)}
                 onChange={(e) => form.edit({ lobbyOpenMin: Number(e.target.value) })}
                 options={minutes(LOBBY_OPEN, v.lobbyOpenMin)}
@@ -275,6 +276,7 @@ export function GroupMeditationPage() {
               <Select
                 label="Reminder before the start"
                 inline
+                className="justify-between gap-4"
                 value={String(v.reminderMin)}
                 onChange={(e) => form.edit({ reminderMin: Number(e.target.value) })}
                 options={minutes(REMINDER, v.reminderMin)}
